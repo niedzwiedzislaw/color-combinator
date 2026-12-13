@@ -1,0 +1,54 @@
+Version: 0.1.5
+Date: 2026-12-12
+  Bugfixes:
+    - Update settings-panel controls through events only, including repairing saved windows on configuration changes or player joins instead of checking them every tick.
+  Features:
+    - Add an HSLuv input color mode with independently configurable hue, saturation, and lightness signals.
+    - Group input color modes in an accordion to reduce the color settings panel height. Input and RGB output controls use recessed panels with bold radio headers.
+    - Show live color-component counts in the bottom-right corner of each signal slot, summed across connected wires.
+---------------------------------------------------------------------------------------------------
+Version: 0.1.4
+Date: 2026-12-11
+  Features:
+    - Ease color transitions when the configured power signal appears or disappears.
+    - Configure OKLCH input signals independently from HSV. OKLCH defaults to L for lightness, C for chroma, and H for hue.
+---------------------------------------------------------------------------------------------------
+Version: 0.1.3
+Date: 2026-12-09
+  Bugfixes:
+    - Match the arithmetic combinator's collision footprint so color combinators can be placed directly next to each other.
+    - Preserve Color Combinator settings when copying a controller with Ctrl+C/Ctrl+V, building from a blueprint, or pasting settings onto another controller.
+    - Apply the selected HSV input and RGB output signals, chosen with the built-in signal picker. Remove HSV input constants.
+    - Replace plain-text network tooltips with hover panels using vanilla tooltip headers and wire-colored signal slots with count overlays.
+    - Show a separate live tooltip for each red and green network listed in the status bar.
+    - Remove the network popup buttons and show network details in native cursor tooltips that do not resize the controller window.
+  Changes:
+    - Output only the red, green, and blue color virtual signals; remove the letter R, G, and B signals.
+    - Keep the hidden constant output driver: Lua already computes RGB, so decider conditions and an extra electric consumer are unnecessary.
+    - Rebuild output drivers on upgrade to remove obsolete output slots. Inputs remain H, S, and V (HSV).
+---------------------------------------------------------------------------------------------------
+Version: 0.1.2
+Date: 2026-12-09
+  Bugfixes:
+    - Emit the default vanilla lamp RGB signals (red, green, and blue) in addition to the existing R, G, and B signals.
+    - Register Color Combinators built on space platforms.
+  Features:
+    - Added the /color-combinator-debug command to print each controller's power status, input and output signals.
+---------------------------------------------------------------------------------------------------
+Version: 0.1.1
+Date: 2026-12-09
+  Bugfixes:
+    - Drive RGB circuit output with a hidden constant combinator instead of a decider condition.
+    - Set both bounds on RGB output slots so the constant combinator emits exact component values.
+---------------------------------------------------------------------------------------------------
+Version: 0.1.0
+Date: 2026-12-07
+  Info:
+    - Initial mod scaffolding.
+    - Require Factorio 2.1.
+    - Convert Color Combinator HSV input signals to RGB output signals.
+    - Add custom Color combinator window with input and output signals.
+  Bugfixes:
+    - Fix crash when opening the Color combinator window caused by an unknown network button sprite.
+    - Fix crash when opening the Color combinator window with virtual signals on the network (unknown sprite "virtual/signal-H").
+    - Rework the Color combinator window layout: status color dot, full-width preview, input and output signals side by side, panel borders and shadows, and network tooltips listing the signals per wire.

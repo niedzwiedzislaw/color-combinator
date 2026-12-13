@@ -1,0 +1,12 @@
+{
+  "name": "color-combinator",
+  "title": "Color Combinator",
+  "author": "niedzwiedzislaw",
+  "version": "0.1.5",
+  "factorio_version": "2.1",
+  "dependencies": [
+    "base >= 2.1",
+    "flib >= 0.17.2"
+  ],
+  "description": "A combinator that can transform HSV, OKCLH, and HSLuv color spaces into RGB"
+}
