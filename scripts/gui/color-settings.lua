@@ -1,12 +1,11 @@
 local flib_gui = require("__flib__.gui")
 local controller_settings = require("scripts.controller-settings")
-local accordion = require("scripts.gui.accordion")
+local accordion = require("scripts.gui.components.accordion")
 local color_component = require("scripts.gui.color-component")
 local oklch_settings = require("scripts.gui.oklch-settings")
 local hsluv_settings = require("scripts.gui.hsluv-settings")
 local entity_reference = require("scripts.gui.entity-reference")
 
-local LAYOUT_VERSION = 9
 local INPUT_MODE_SECTIONS = {
   {
     key = "hsv",
@@ -193,21 +192,13 @@ local function get_definition(entity, player_index)
     type = "flow",
     name = "color-settings",
     direction = "horizontal",
-    tags = {revision = settings.revision, layout_version = LAYOUT_VERSION},
+    tags = {revision = settings.revision},
     style_mods = {horizontal_spacing = 12, horizontally_stretchable = true},
     children = {
       get_input_column(entity, player_index, settings),
       get_output_column(entity, player_index, settings),
     },
   }
-end
-
-local function has_current_layout(panel)
-  return panel ~= nil and panel.tags ~= nil and panel.tags.layout_version == LAYOUT_VERSION
-    and panel.input ~= nil
-    and accordion.has_sections(panel.input["input-accordion"], INPUT_MODE_SECTIONS)
-    and panel.output ~= nil
-    and accordion.has_sections(panel.output["output-accordion"], OUTPUT_MODE_SECTIONS)
 end
 
 local function update_live_values(panel, entity)
@@ -224,21 +215,28 @@ local function update_live_values(panel, entity)
   end
 end
 
-local function update(panel, entity, player_index)
+local function update(panel, entity)
   local settings = controller_settings.get(entity)
-  if not has_current_layout(panel) then
-    local definition = get_definition(entity, player_index)
-    panel.clear()
-    flib_gui.add(panel, definition.children)
-    panel.tags = definition.tags
-  elseif panel.tags.revision ~= settings.revision then
-    update_input_controls(panel.input, settings)
-    update_output_controls(panel.output, settings)
-    panel.tags = {revision = settings.revision, layout_version = LAYOUT_VERSION}
-  else
+  if panel.tags.revision == settings.revision then
     return
   end
+  update_input_controls(panel.input, settings)
+  update_output_controls(panel.output, settings)
+  panel.tags = {revision = settings.revision}
   update_live_values(panel, entity)
 end
 
-return {get_definition = get_definition, update = update, update_live_values = update_live_values}
+local function rebuild(panel, entity, player_index)
+  local definition = get_definition(entity, player_index)
+  panel.clear()
+  flib_gui.add(panel, definition.children)
+  panel.tags = definition.tags
+  update_live_values(panel, entity)
+end
+
+return {
+  get_definition = get_definition,
+  update = update,
+  rebuild = rebuild,
+  update_live_values = update_live_values,
+}

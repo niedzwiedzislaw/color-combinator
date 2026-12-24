@@ -88,21 +88,6 @@ local function get_visible_content(panel, sections)
   end
 end
 
-local function has_sections(panel, sections)
-  if not panel then
-    return false
-  end
-  for _, section in ipairs(sections) do
-    local section_panel = panel[get_section_name(section)]
-    local header = section_panel and section_panel[get_header_name(section)]
-    local body = section_panel and section_panel[get_body_name(section)]
-    if not (header and header[section.header_name] and body and body[section.content_name]) then
-      return false
-    end
-  end
-  return true
-end
-
 local function update(panel, sections, selected_key)
   for _, section in ipairs(sections) do
     local selected = section.key == selected_key
@@ -116,6 +101,5 @@ return {
   get_definition = get_definition,
   get_content = get_content,
   get_visible_content = get_visible_content,
-  has_sections = has_sections,
   update = update,
 }

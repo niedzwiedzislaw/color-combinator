@@ -1,6 +1,6 @@
 local item_name = "color-combinator"
 local item_order = "b[combinators]-d[color-combinator]"
-local combinator_item_name = "arithmetic-combinator"
+local origin_combinator_item_name = "arithmetic-combinator"
 local arithmetic_combinator_sprite_filename = "__base__/graphics/entity/combinator/arithmetic-combinator.png"
 local controller_sprite_filename = "__color-combinator__/graphics/entity/combinator/arithmetic-combinator.png"
 local controller_display_filename = "__color-combinator__/graphics/entity/combinator/combinator-displays.png"
@@ -8,7 +8,7 @@ local controller_icon_filename = "__color-combinator__/graphics/icons/arithmetic
 local flib_bounding_box = require("__flib__.bounding-box")
 local flib_data_util = require("__flib__.data-util")
 
-local arithmetic_combinator = data.raw["arithmetic-combinator"][combinator_item_name]
+local arithmetic_combinator = data.raw["arithmetic-combinator"][origin_combinator_item_name]
 local entity = flib_data_util.copy_prototype(
   data.raw["decider-combinator"]["decider-combinator"],
   item_name
@@ -164,7 +164,7 @@ output_driver.draw_circuit_wires = false
 output_driver.water_reflection = nil
 output_driver.fast_replaceable_group = nil
 
-local item = flib_data_util.copy_prototype(data.raw.item[combinator_item_name], item_name)
+local item = flib_data_util.copy_prototype(data.raw.item[origin_combinator_item_name], item_name)
 item.localised_name = {"item-name." .. item_name}
 item.order = item_order
 item.icon = nil
@@ -176,7 +176,7 @@ item.icons = {
   },
 }
 
-local recipe = flib_data_util.copy_prototype(data.raw.recipe[combinator_item_name], item_name)
+local recipe = flib_data_util.copy_prototype(data.raw.recipe[origin_combinator_item_name], item_name)
 recipe.localised_name = {"recipe-name." .. item_name}
 recipe.order = item_order
 

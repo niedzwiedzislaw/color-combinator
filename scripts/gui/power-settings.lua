@@ -2,6 +2,12 @@ local flib_gui = require("__flib__.gui")
 local controller_settings = require("scripts.controller-settings")
 local table_utils = require("scripts.utils.table")
 local entity_reference = require("scripts.gui.entity-reference")
+local signal_slot = require("scripts.gui.components.signal-slot")
+
+local SIGNAL_BUTTON_SIZE = signal_slot.SLOT_SIZE
+local SIGNAL_ROW_SPACING = 4
+local CONTROLS_INDENT = 28
+local CHECKBOX_CAPTION_OFFSET = 22
 
 local function get_entity(event)
   return entity_reference.get_entity(event.element.tags)
@@ -78,15 +84,26 @@ flib_gui.add_handlers({
   confirm_custom_off_color_brightness = on_custom_off_color_brightness_confirmed,
 })
 
+local function get_signal_slot_name(side)
+  return "power-" .. side .. "-signal"
+end
+
 local function get_signal_button(entity, player_index, side, setting, enabled)
-  return {
-    type = "choose-elem-button",
-    name = "power-" .. side .. "-signal",
-    elem_type = "signal",
+  return signal_slot.get_definition(get_signal_slot_name(side), {
     signal = setting.signal,
     enabled = enabled,
     tags = entity_reference.get_tags(entity, player_index, {side = side}),
     handler = {[defines.events.on_gui_elem_changed] = on_signal_changed},
+  })
+end
+
+local function get_signal_label(name, caption, enabled)
+  return {
+    type = "label",
+    name = name,
+    caption = {caption},
+    enabled = enabled,
+    style_mods = {minimal_width = SIGNAL_BUTTON_SIZE, horizontal_align = "center"},
   }
 end
 
@@ -95,16 +112,11 @@ local function get_ease_cells(entity, player_index, option, setting, caption, en
     {
       type = "checkbox",
       name = option .. "-enabled",
+      caption = {caption},
       state = setting.enabled,
       enabled = enabled,
       tags = entity_reference.get_tags(entity, player_index, {option = option}),
       handler = {[defines.events.on_gui_checked_state_changed] = on_ease_enabled_changed},
-    },
-    {
-      type = "label",
-      name = option .. "-label",
-      caption = {caption},
-      enabled = enabled,
     },
     {
       type = "flow",
@@ -120,7 +132,7 @@ local function get_ease_cells(entity, player_index, option, setting, caption, en
           allow_decimal = false,
           allow_negative = false,
           enabled = enabled and setting.enabled,
-          style_mods = {width = 70},
+          style_mods = {width = 54},
           tags = entity_reference.get_tags(entity, player_index, {option = option}),
           handler = {
             [defines.events.on_gui_text_changed] = on_ease_duration_changed,
@@ -140,12 +152,19 @@ end
 
 local function get_custom_off_color_cells(entity, player_index, setting, power_enabled)
   local color_enabled = power_enabled and setting.enabled
-  local flow_children = {
+
+  return {
     {
-      type = "label",
-      name = "custom-off-color-brightness-label",
-      caption = {"color-combinator-gui.brightness"},
-      enabled = color_enabled,
+      type = "checkbox",
+      name = "custom-off-color-enabled",
+      caption = {"color-combinator-gui.custom-off-color"},
+      tooltip = {"color-combinator-gui.custom-off-color-brightness-tooltip"},
+      state = setting.enabled,
+      enabled = power_enabled,
+      tags = entity_reference.get_tags(entity, player_index),
+      handler = {
+        [defines.events.on_gui_checked_state_changed] = on_custom_off_color_enabled_changed,
+      },
     },
     {
       type = "textfield",
@@ -155,7 +174,7 @@ local function get_custom_off_color_cells(entity, player_index, setting, power_e
       allow_decimal = false,
       allow_negative = false,
       enabled = color_enabled,
-      style_mods = {width = 45},
+      style_mods = {width = 40},
       tags = entity_reference.get_tags(entity, player_index),
       handler = {
         [defines.events.on_gui_text_changed] = on_custom_off_color_brightness_changed,
@@ -163,63 +182,33 @@ local function get_custom_off_color_cells(entity, player_index, setting, power_e
       },
     },
   }
-
-  return {
-    {
-      type = "checkbox",
-      name = "custom-off-color-enabled",
-      state = setting.enabled,
-      enabled = power_enabled,
-      tags = entity_reference.get_tags(entity, player_index),
-      handler = {
-        [defines.events.on_gui_checked_state_changed] = on_custom_off_color_enabled_changed,
-      },
-    },
-    {
-      type = "label",
-      name = "custom-off-color-label",
-      caption = {"color-combinator-gui.custom-off-color"},
-      enabled = power_enabled,
-    },
-    {
-      type = "flow",
-      name = "custom-off-color",
-      direction = "horizontal",
-      style_mods = {horizontal_spacing = 8, vertical_align = "center"},
-      children = flow_children,
-    },
-  }
 end
 
 local function get_controls_definition(entity, player_index, power)
   local enabled = power.passthrough_enabled
   local signal_control_row = {
-        {type = "empty-widget"},
         {
           type = "label",
           name = "signal-control-label",
           caption = {"color-combinator-gui.signal-control"},
+          tooltip = {"color-combinator-gui.signal-control-tooltip"},
           enabled = enabled,
+          style_mods = {
+            vertically_stretchable = true,
+            vertical_align = "center",
+            left_padding = CHECKBOX_CAPTION_OFFSET,
+            bottom_padding = SIGNAL_BUTTON_SIZE + SIGNAL_ROW_SPACING,
+          },
         },
         {
-          type = "flow",
+          type = "table",
           name = "signal-control",
-          direction = "horizontal",
-          style_mods = {horizontal_spacing = 8, vertical_align = "center"},
+          column_count = 2,
+          style_mods = {horizontal_spacing = 8, vertical_spacing = SIGNAL_ROW_SPACING},
           children = {
-            {
-              type = "label",
-              name = "input-network-label",
-              caption = {"color-combinator-gui.input-network"},
-              enabled = enabled,
-            },
+            get_signal_label("input-network-label", "color-combinator-gui.input-network", enabled),
+            get_signal_label("output-network-label", "color-combinator-gui.output-network", enabled),
             get_signal_button(entity, player_index, "input", power.input, enabled),
-            {
-              type = "label",
-              name = "output-network-label",
-              caption = {"color-combinator-gui.output-network"},
-              enabled = enabled,
-            },
             get_signal_button(entity, player_index, "output", power.output, enabled),
           },
         },
@@ -227,11 +216,11 @@ local function get_controls_definition(entity, player_index, power)
   return {
     type = "table",
     name = "power-controls",
-    column_count = 3,
+    column_count = 2,
     style_mods = {
-      left_margin = 28, -- Match the width of the vanilla checkbox square.
+      left_margin = CONTROLS_INDENT,
       horizontal_spacing = 8,
-      vertical_spacing = 4,
+      vertical_spacing = 8,
     },
     children = table_utils.concat(
       signal_control_row,
@@ -266,21 +255,23 @@ local function get_definition(entity, player_index)
   }
 end
 
-local function has_current_layout(panel)
-  local controls = panel and panel["power-controls"]
-  return controls ~= nil and controls["custom-off-color"] ~= nil
-    and controls["custom-off-color"]["custom-off-color-brightness"] ~= nil
+local function update_live_values(panel, entity)
+  local signal_control = panel["power-controls"]["signal-control"]
+  for _, side in ipairs({"input", "output"}) do
+    signal_slot.update_count(signal_control[get_signal_slot_name(side)], signal_slot.get_count_reader(entity, side))
+  end
 end
 
-local function update(panel, entity, player_index)
+local function rebuild(panel, entity, player_index)
+  local definition = get_definition(entity, player_index)
+  panel.clear()
+  flib_gui.add(panel, definition.children)
+  panel.tags = definition.tags
+  update_live_values(panel, entity)
+end
+
+local function update(panel, entity)
   local settings = controller_settings.get(entity)
-  if not has_current_layout(panel) then
-    local definition = get_definition(entity, player_index)
-    panel.clear()
-    flib_gui.add(panel, definition.children)
-    panel.tags = definition.tags
-    return
-  end
   local controls = panel["power-controls"]
   if panel.tags and panel.tags.revision == settings.revision then
     return
@@ -293,17 +284,17 @@ local function update(panel, entity, player_index)
   controls["signal-control-label"].enabled = enabled
   signal_control["input-network-label"].enabled = enabled
   signal_control["output-network-label"].enabled = enabled
-  signal_control["power-input-signal"].elem_value = power.input.signal
-  signal_control["power-output-signal"].elem_value = power.output.signal
-  signal_control["power-input-signal"].enabled = enabled
-  signal_control["power-output-signal"].enabled = enabled
+  for _, side in ipairs({"input", "output"}) do
+    local picker = signal_slot.get_picker(signal_control[get_signal_slot_name(side)])
+    picker.elem_value = power[side].signal
+    picker.enabled = enabled
+  end
 
   local ease_in_setting = power.ease_in
   local ease_in_checkbox = controls["ease_in-enabled"]
   local ease_in_duration_cell = controls.ease_in
   local ease_in_duration_field = ease_in_duration_cell["ease_in-duration"]
   local ease_in_enabled = enabled and ease_in_setting.enabled
-  controls["ease_in-label"].enabled = enabled
   ease_in_duration_cell["ease_in-ticks"].enabled = ease_in_enabled
   ease_in_checkbox.state = ease_in_setting.enabled
   ease_in_checkbox.enabled = enabled
@@ -315,7 +306,6 @@ local function update(panel, entity, player_index)
   local ease_out_duration_cell = controls.ease_out
   local ease_out_duration_field = ease_out_duration_cell["ease_out-duration"]
   local ease_out_enabled = enabled and ease_out_setting.enabled
-  controls["ease_out-label"].enabled = enabled
   ease_out_duration_cell["ease_out-ticks"].enabled = ease_out_enabled
   ease_out_checkbox.state = ease_out_setting.enabled
   ease_out_checkbox.enabled = enabled
@@ -325,18 +315,18 @@ local function update(panel, entity, player_index)
   local custom_off_color_setting = power.custom_off_color
   local custom_off_color_enabled = enabled and custom_off_color_setting.enabled
   local custom_off_color_checkbox = controls["custom-off-color-enabled"]
-  local custom_off_color_flow = controls["custom-off-color"]
   custom_off_color_checkbox.state = custom_off_color_setting.enabled
   custom_off_color_checkbox.enabled = enabled
-  controls["custom-off-color-label"].enabled = enabled
-  custom_off_color_flow["custom-off-color-brightness-label"].enabled = custom_off_color_enabled
-  local brightness_field = custom_off_color_flow["custom-off-color-brightness"]
+  local brightness_field = controls["custom-off-color-brightness"]
   brightness_field.text = tostring(custom_off_color_setting.brightness)
   brightness_field.enabled = custom_off_color_enabled
   panel.tags = {revision = settings.revision}
+  update_live_values(panel, entity)
 end
 
 return {
   get_definition = get_definition,
   update = update,
+  rebuild = rebuild,
+  update_live_values = update_live_values,
 }

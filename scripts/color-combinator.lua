@@ -164,7 +164,6 @@ local function register_existing_entities()
   end
 
   storage[STORAGE_KEY] = {}
-  storage.color_combinator_inputs = nil
   for _, surface in pairs(game.surfaces) do
     for _, entity in pairs(surface.find_entities_filtered({name = ENTITY_NAME})) do
       register_entity(entity)

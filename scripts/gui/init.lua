@@ -6,7 +6,6 @@ local controller_copy = require("scripts.controller-copy")
 
 local ENTITY_NAME = "color-combinator"
 local WINDOW_NAME = "color-combinator-window"
-local GUI_LAYOUT_VERSION = 1
 
 local on_close_button_clicked
 
@@ -15,7 +14,7 @@ local function build_window(player, entity, player_index)
     type = "frame",
     name = WINDOW_NAME,
     direction = "vertical",
-    tags = entity_reference.get_tags(entity, player_index, {gui_layout_version = GUI_LAYOUT_VERSION}),
+    tags = entity_reference.get_tags(entity, player_index),
     elem_mods = {auto_center = true},
   })
   flib_gui.add(window, window_panel.get_definition(window, entity, player_index, on_close_button_clicked))
@@ -25,16 +24,14 @@ local function build_window(player, entity, player_index)
 end
 
 local function destroy_gui(player, player_index)
-  for _, name in ipairs({WINDOW_NAME, "color-combinator-signals-popup", "color-combinator-network-tooltip"}) do
-    local element = player.gui.screen[name]
-    if element then
-      element.destroy()
-    end
+  local window = player.gui.screen[WINDOW_NAME]
+  if window then
+    window.destroy()
   end
   entity_reference.clear_ghost(player_index or player.index)
 end
 
-local function update_window_settings(player)
+local function get_open_window(player)
   local window = player.gui.screen[WINDOW_NAME]
   if not window then
     return
@@ -45,19 +42,21 @@ local function update_window_settings(player)
     destroy_gui(player, player.index)
     return
   end
+  return window, entity
+end
 
-  local panel = window["window-panel"]
-  local settings_tabs = panel and panel.content and panel.content["settings-tabs"]
-  if not window.tags or window.tags.gui_layout_version ~= GUI_LAYOUT_VERSION
-    or not settings_tabs or not settings_tabs["color-settings"] or not settings_tabs["power-settings"] then
-    destroy_gui(player, player.index)
-    if entity_reference.is_controller_ghost(entity) then
-      entity_reference.track_ghost(player.index, entity)
-    end
-    player.opened = build_window(player, entity, player.index)
-    return
+local function update_window_settings(player)
+  local window, entity = get_open_window(player)
+  if window then
+    window_panel.update_settings(window["window-panel"], entity)
   end
-  window_panel.update_settings(panel, entity, player.index)
+end
+
+local function rebuild_window_settings(player)
+  local window, entity = get_open_window(player)
+  if window then
+    window_panel.rebuild_settings(window["window-panel"], entity, player.index)
+  end
 end
 
 local function update_open_windows()
@@ -91,7 +90,7 @@ controller_copy.set_settings_pasted_handler(update_settings_for_entity)
 
 local function on_configuration_changed()
   for _, player in pairs(game.players) do
-    update_window_settings(player)
+    rebuild_window_settings(player)
   end
 end
 

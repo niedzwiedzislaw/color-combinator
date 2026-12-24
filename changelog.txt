@@ -1,3 +1,11 @@
+Version: 1.0.0
+Date: 2026-12-25
+  Features:
+    - In Power Management, Input and Output signal inputs should show current values.
+    - Improve layout of signal input.
+    - Fix typos, reword text.
+    - Rearrange Power Management fields.
+---------------------------------------------------------------------------------------------------
 Version: 0.1.5
 Date: 2026-12-12
   Bugfixes:

@@ -67,50 +67,6 @@ local function get_default_settings()
   }
 end
 
-local function ensure_power_settings(power)
-  local defaults = get_default_power_settings()
-  if type(power) ~= "table" then
-    error("Invalid Color Combinator power settings")
-  end
-  if power.passthrough_enabled == nil then
-    power.passthrough_enabled = defaults.passthrough_enabled
-  end
-  for _, side in ipairs({"input", "output"}) do
-    if power[side] == nil then
-      power[side] = defaults[side]
-    end
-  end
-  for _, option in ipairs({"ease_in", "ease_out"}) do
-    if power[option] == nil then
-      power[option] = defaults[option]
-    else
-      if power[option].enabled == nil then
-        power[option].enabled = defaults[option].enabled
-      end
-      if power[option].duration == nil then
-        power[option].duration = defaults[option].duration
-      end
-    end
-  end
-  if power.custom_off_color == nil then
-    power.custom_off_color = defaults.custom_off_color
-  else
-    if type(power.custom_off_color) ~= "table" then
-      error("Invalid Color Combinator custom powered-off color settings")
-    end
-    if power.custom_off_color.enabled == nil then
-      power.custom_off_color.enabled = defaults.custom_off_color.enabled
-    end
-    if power.custom_off_color.brightness == nil then
-      power.custom_off_color.brightness = power.custom_off_color.value
-        or defaults.custom_off_color.brightness
-    end
-    power.custom_off_color.hue = nil
-    power.custom_off_color.saturation = nil
-    power.custom_off_color.value = nil
-  end
-end
-
 local function get_registry()
   storage[STORAGE_KEY] = storage[STORAGE_KEY] or {}
   return storage[STORAGE_KEY]
@@ -151,23 +107,6 @@ local function get_entity_settings(entity)
     end
   end
   entity_settings.revision = entity_settings.revision or 0
-  if entity_settings.oklch_input == nil then
-    entity_settings.oklch_input = get_default_signals(OKLCH_INPUT_COMPONENTS)
-  end
-  if entity_settings.hsluv_input == nil then
-    entity_settings.hsluv_input = get_default_signals(HSLUV_INPUT_COMPONENTS)
-  end
-  if entity_settings.input_color_mode == nil then
-    entity_settings.input_color_mode = "hsv"
-  elseif not INPUT_COLOR_MODES[entity_settings.input_color_mode] then
-    error("Invalid Color Combinator input color mode settings")
-  end
-  if entity_settings.power == nil then
-    entity_settings.power = get_default_power_settings()
-  else
-    ensure_power_settings(entity_settings.power)
-  end
-
   save_entity_settings(entity, entity_settings)
   return entity_settings
 end
@@ -246,65 +185,46 @@ local function valid_components(section, components)
   return true
 end
 
+local function valid_flag(value)
+  return type(value) == "boolean"
+end
+
 local function valid_power_settings(power)
-  if power == nil then return true end
-  if type(power) ~= "table" then return false end
-  if power.passthrough_enabled ~= nil and type(power.passthrough_enabled) ~= "boolean" then return false end
+  if type(power) ~= "table" or not valid_flag(power.passthrough_enabled) then return false end
   for _, side in ipairs({"input", "output"}) do
     local setting = power[side]
-    if setting ~= nil and (type(setting) ~= "table" or not valid_signal(setting.signal)) then
+    if type(setting) ~= "table" or not valid_signal(setting.signal) then
       return false
     end
   end
   for _, option in ipairs({"ease_in", "ease_out"}) do
     local setting = power[option]
-    if setting ~= nil then
-      if type(setting) ~= "table"
-        or (setting.enabled ~= nil and type(setting.enabled) ~= "boolean")
-        or (setting.duration ~= nil
-          and (type(setting.duration) ~= "number" or setting.duration < 0 or setting.duration % 1 ~= 0)) then
-        return false
-      end
+    if type(setting) ~= "table" or not valid_flag(setting.enabled)
+      or type(setting.duration) ~= "number" or setting.duration < 0 or setting.duration % 1 ~= 0 then
+      return false
     end
   end
   local custom_off_color = power.custom_off_color
-  if custom_off_color ~= nil then
-    if type(custom_off_color) ~= "table"
-      or (custom_off_color.enabled ~= nil and type(custom_off_color.enabled) ~= "boolean") then
-      return false
-    end
-    local brightness = custom_off_color.brightness
-    if brightness == nil then
-      brightness = custom_off_color.value
-    end
-    if brightness ~= nil and (type(brightness) ~= "number"
-      or brightness < POWER_BRIGHTNESS.minimum or brightness > POWER_BRIGHTNESS.maximum
-      or brightness % 1 ~= 0) then
-      return false
-    end
+  if type(custom_off_color) ~= "table" or not valid_flag(custom_off_color.enabled) then
+    return false
   end
-  return true
+  local brightness = custom_off_color.brightness
+  return type(brightness) == "number"
+    and brightness >= POWER_BRIGHTNESS.minimum and brightness <= POWER_BRIGHTNESS.maximum
+    and brightness % 1 == 0
 end
 
 function settings.restore(destination, snapshot)
   if type(snapshot) ~= "table" or not valid_components(snapshot.input, INPUT_COMPONENTS)
-    or (snapshot.oklch_input ~= nil and not valid_components(snapshot.oklch_input, OKLCH_INPUT_COMPONENTS))
-    or (snapshot.hsluv_input ~= nil and not valid_components(snapshot.hsluv_input, HSLUV_INPUT_COMPONENTS))
+    or not valid_components(snapshot.oklch_input, OKLCH_INPUT_COMPONENTS)
+    or not valid_components(snapshot.hsluv_input, HSLUV_INPUT_COMPONENTS)
     or not valid_components(snapshot.output, OUTPUT_COMPONENTS)
-    or (snapshot.input_color_mode ~= nil and not INPUT_COLOR_MODES[snapshot.input_color_mode])
+    or not INPUT_COLOR_MODES[snapshot.input_color_mode]
     or not valid_power_settings(snapshot.power) then
     log("Color Combinator: ignoring invalid or unavailable controller settings on paste")
     return
   end
   local restored = deepcopy(snapshot)
-  restored.oklch_input = restored.oklch_input or get_default_signals(OKLCH_INPUT_COMPONENTS)
-  restored.hsluv_input = restored.hsluv_input or get_default_signals(HSLUV_INPUT_COMPONENTS)
-  restored.input_color_mode = restored.input_color_mode or "hsv"
-  if restored.power == nil then
-    restored.power = get_default_power_settings()
-  else
-    ensure_power_settings(restored.power)
-  end
   restored.revision = get_entity_settings(destination).revision + 1
   if is_controller_ghost(destination) then
     save_entity_settings(destination, restored)

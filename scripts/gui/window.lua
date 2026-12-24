@@ -83,6 +83,7 @@ local function initialize(element, entity)
   settings_tabs.add_tab(settings_tabs["power-settings-tab"], settings_tabs["power-settings"])
   settings_tabs.selected_tab_index = 1
   color_settings.update_live_values(settings_tabs["color-settings"], entity)
+  power_settings.update_live_values(settings_tabs["power-settings"], entity)
 end
 
 local function update_live_values(element, entity)
@@ -105,12 +106,22 @@ local function update_live_values(element, entity)
   if color_panel then
     color_settings.update_live_values(color_panel, entity)
   end
+  local power_panel = settings_tabs and settings_tabs["power-settings"]
+  if power_panel then
+    power_settings.update_live_values(power_panel, entity)
+  end
 end
 
-local function update_settings(element, entity, player_index)
+local function update_settings(element, entity)
   local settings_tabs = element.content["settings-tabs"]
-  color_settings.update(settings_tabs["color-settings"], entity, player_index)
-  power_settings.update(settings_tabs["power-settings"], entity, player_index)
+  color_settings.update(settings_tabs["color-settings"], entity)
+  power_settings.update(settings_tabs["power-settings"], entity)
+end
+
+local function rebuild_settings(element, entity, player_index)
+  local settings_tabs = element.content["settings-tabs"]
+  color_settings.rebuild(settings_tabs["color-settings"], entity, player_index)
+  power_settings.rebuild(settings_tabs["power-settings"], entity, player_index)
 end
 
 return {
@@ -118,4 +129,5 @@ return {
   initialize = initialize,
   update_live_values = update_live_values,
   update_settings = update_settings,
+  rebuild_settings = rebuild_settings,
 }
