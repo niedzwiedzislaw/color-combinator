@@ -2,7 +2,7 @@
   "name": "color-combinator",
   "title": "Color Combinator",
   "author": "niedzwiedzislaw",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "factorio_version": "2.1",
   "dependencies": [
     "base >= 2.1",

@@ -1,3 +1,8 @@
+Version: 1.0.1
+Date: 2026-12-28
+  Bugfixes:
+    - Fix overly desaturated OKLCH colors.
+---------------------------------------------------------------------------------------------------
 Version: 1.0.0
 Date: 2026-12-25
   Features:
